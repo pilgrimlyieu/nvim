@@ -148,6 +148,7 @@ return {
     "folke/snacks.nvim",
     ---@type snacks.Config
     opts = {
+      explorer = { enabled = false },
       picker = {
         sources = {
           explorer = {
@@ -163,6 +164,10 @@ return {
       },
     },
     keys = {
+      { "<leader>fe", false },
+      { "<leader>fE", false },
+      { "<leader>E", false },
+      { "<leader>e", false },
       { "<leader>gS", false }, -- used by octo.nvim
       {
         "<leader>.",
@@ -178,6 +183,18 @@ return {
         end,
         desc = "Toggle Scratch Buffer",
       },
+    },
+  },
+  {
+    "nvim-mini/mini.files",
+    opts = {
+      options = {
+        use_as_default_explorer = true,
+      },
+    },
+    keys = {
+      { "<leader>e", "<leader>fm", desc = "Explorer mini.files (file dir)", remap = true },
+      { "<leader>E", "<leader>fM", desc = "Explorer mini.files (cwd)", remap = true },
     },
   },
 }

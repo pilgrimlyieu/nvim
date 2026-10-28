@@ -17,6 +17,7 @@ vim.g.trouble_lualine = false
 
 local opt = vim.opt
 
+opt.exrc = true
 opt.spelllang = "en_us,cjk"
 opt.wrap = true
 opt.shiftwidth = 4

@@ -90,7 +90,7 @@ local function arm(buf, pos, tick)
   if is_prose(right) then
     -- Join the formula's undo block and keep further typing after its separator.
     pcall(vim.cmd.undojoin)
-    vim.api.nvim_buf_set_text(buf, pos[1], pos[2], pos[1], pos[2], { " " })
+    vim.api.nvim_buf_set_text(buf, pos[1], pos[2], pos[1], pos[2], " ")
     vim.api.nvim_win_set_cursor(0, { pos[1] + 1, pos[2] + 1 })
     return
   end
