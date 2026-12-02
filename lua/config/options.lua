@@ -12,6 +12,8 @@ vim.o.showbreak = " ↪"
 vim.g.snacks_animate = false
 vim.g.trouble_lualine = false
 
+vim.g.lazyvim_python_lsp = "ty"
+
 -- Uncomment to disable snippet usage statistics; restart Neovim to apply.
 -- vim.g.config_snippet_usage = false
 

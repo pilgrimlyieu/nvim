@@ -40,10 +40,14 @@ return {
         },
       })
 
-      -- The system python3 lacks ensurepip, so Mason cannot create the PyPI
-      -- venv it needs to install ruff. Use the existing global ruff binary.
-      opts.servers.ruff = vim.tbl_deep_extend("force", opts.servers.ruff or {}, {
-        mason = false,
+      -- Type-checking defaults live in ~/.config/ty/ty.toml.
+      opts.servers.ty = vim.tbl_deep_extend("force", opts.servers.ty or {}, {
+        settings = {
+          ty = {
+            -- Ruff already reports syntax errors.
+            showSyntaxErrors = false,
+          },
+        },
       })
 
       return opts
