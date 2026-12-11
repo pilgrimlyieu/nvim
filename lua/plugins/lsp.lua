@@ -27,6 +27,10 @@ return {
     opts = function(_, opts)
       opts.servers = opts.servers or {}
 
+      opts.servers.lua_ls = { enabled = false }
+      -- Use lazydev's Lua section; project settings belong in .emmyrc.json.
+      opts.servers.emmylua_ls = { settings = { emmylua = vim.NIL } }
+
       -- The Markdown extra enables marksman by default.  Keep Markdown buffers
       -- quiet: prose notes should not get LSP diagnostics/format hooks unless
       -- this is explicitly re-enabled later.
