@@ -1,16 +1,36 @@
 return {
   "stevearc/conform.nvim",
   opts = function(_, opts)
-    opts.formatters_by_ft = opts.formatters_by_ft or {}
+    for _, ft in ipairs({
+      "javascript",
+      "javascriptreact",
+      "typescript",
+      "typescriptreact",
+      "json",
+      "jsonc",
+      "json5",
+      "vue",
+      "css",
+      "scss",
+      "less",
+      "html",
+      "graphql",
+      "yaml",
+      "svelte",
+      "astro",
+      "handlebars",
+    }) do
+      opts.formatters_by_ft[ft] = { "oxfmt" }
+    end
 
-    opts.formatters_by_ft.json = { "biome" }
-
-    -- LazyVim's Markdown extra wires Prettier, markdownlint-cli2, and
-    -- markdown-toc into Conform.  Markdown notes are intentionally left
-    -- unmanaged so saving prose does not rewrite text or table-of-contents.
+    local oxfmt_cwd = require("conform.formatters.oxfmt").cwd
+    opts.formatters.oxfmt = {
+      cwd = function(self, ctx)
+        return oxfmt_cwd(self, ctx) or ctx.dirname
+      end,
+    }
+    -- Override the Markdown extra's formatters and TOC rewriting.
     opts.formatters_by_ft.markdown = {}
     opts.formatters_by_ft["markdown.mdx"] = {}
-
-    return opts
   end,
 }
