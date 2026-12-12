@@ -197,4 +197,18 @@ return {
       { "<leader>E", "<leader>fM", desc = "Explorer mini.files (cwd)", remap = true },
     },
   },
+  {
+    "chrisgrieser/nvim-rip-substitute",
+    cmd = "RipSubstitute",
+    keys = {
+      {
+        "g/",
+        function()
+          require("rip-substitute").sub()
+        end,
+        desc = "Rip Substitute",
+        mode = { "n", "x" },
+      },
+    },
+  },
 }
