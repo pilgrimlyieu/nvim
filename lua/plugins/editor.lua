@@ -111,37 +111,9 @@ return {
     "nvim-mini/mini.ai",
     opts = function(_, opts)
       opts.custom_textobjects = opts.custom_textobjects or {}
-      for _, pair in ipairs({
-        { "（", "）" },
-        { "【", "】" },
-        { "《", "》" },
-        { "〈", "〉" },
-        { "‘", "’" },
-        { "“", "”" },
-        { "「", "」" },
-        { "『", "』" },
-      }) do
-        local left, right = pair[1], pair[2]
-        local spec = { left .. "().-()" .. right } -- assume nested pairs are not common
-        opts.custom_textobjects[left] = spec
-        opts.custom_textobjects[right] = spec
+      for key, spec in pairs(require("config.punctuation").textobjects()) do
+        opts.custom_textobjects[key] = spec
       end
-      opts.custom_textobjects.B = {
-        {
-          "（().-()）",
-          "【().-()】",
-          "《().-()》",
-          "〈().-()〉",
-        },
-      }
-      opts.custom_textobjects.Q = {
-        {
-          "‘().-()’",
-          "“().-()”",
-          "「().-()」",
-          "『().-()』",
-        },
-      }
     end,
   },
   {
