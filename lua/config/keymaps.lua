@@ -26,33 +26,18 @@ for _, mode in ipairs({ "n", "x" }) do
 end
 
 vim.keymap.set(
-  "n",
-  "<leader>oj",
-  "<Cmd>call append(line('.'), repeat([''], v:count1))<CR>",
-  { silent = true, desc = "Insert line below" }
-)
-vim.keymap.set(
-  "n",
-  "<leader>ok",
-  "<Cmd>call append(line('.') - 1, repeat([''], v:count1))<CR>",
-  { silent = true, desc = "Insert line above" }
-)
-vim.keymap.set(
-  "v",
+  "x",
   "gC",
-  "<Cmd>'<,'>s/\\v([一-龟])@<=(\\w+)([一-龟])@=/ \\2 /e <Bar> '<,'>s/\\v([一-龟])@<=(\\w+)([一-龟])@!/ \\2/e <Bar> '<,'>s/\\v([一-龟])@<!(\\w+)([一-龟])@=/\\2 /e <Bar> noh<CR>",
+  -- Enter command-line mode so the current visual marks are updated first.
+  [[:s/\v([一-鿿])([A-Za-z0-9_])/\1 \2/ge]] .. [[<Bar>'<,'>s/\v([A-Za-z0-9_])([一-鿿])/\1 \2/ge<Bar>noh<CR>]],
   { silent = true, desc = "Add space around Chinese" }
 )
-vim.keymap.set("c", "w!!", "w !sudo tee > /dev/null %", { silent = true, desc = "Write as sudo" }) -- Add a command to replace
+vim.keymap.set("", "gj", "j", { silent = true, desc = "Move down visual line" })
+vim.keymap.set("", "gk", "k", { silent = true, desc = "Move up visual line" })
+vim.keymap.set("", "j", "gj", { silent = true, desc = "Move down actual line" })
+vim.keymap.set("", "k", "gk", { silent = true, desc = "Move up actual line" })
 
-vim.opt.mouse = ""
-
-if not vim.g.vscode then
-  vim.keymap.set("", "gj", "j", { silent = true, desc = "Move down visual line" })
-  vim.keymap.set("", "gk", "k", { silent = true, desc = "Move up visual line" })
-  vim.keymap.set("", "j", "gj", { silent = true, desc = "Move down actual line" })
-  vim.keymap.set("", "k", "gk", { silent = true, desc = "Move up actual line" })
-else
+if vim.g.vscode then
   local vscode = require("vscode")
 
   vim.keymap.set({ "n", "x" }, "<C-e>", "mciw*<Cmd>nohl<CR>")
@@ -64,7 +49,6 @@ else
     vscode.call("redo")
   end, { desc = "Redo" })
 
-  -- {{{ Fold
   vim.keymap.set("", "j", "gj", { remap = true, silent = true, desc = "Move down actual line" })
   vim.keymap.set("", "k", "gk", { remap = true, silent = true, desc = "Move up actual line" })
   vim.keymap.set("n", "zM", function()
@@ -88,5 +72,4 @@ else
   vim.keymap.set("n", "za", function()
     vscode.call("editor.toggleFold")
   end, { silent = true, desc = "Toggle fold" })
-  -- }}}
 end

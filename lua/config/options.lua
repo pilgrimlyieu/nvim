@@ -24,10 +24,12 @@ opt.exrc = true
 opt.spelllang = "en_us,cjk"
 opt.wrap = true
 opt.shiftwidth = 4
+opt.scrolloff = 8
 opt.scrolloffpad = 1
 opt.tabstop = 4
 opt.list = true
 opt.listchars = { tab = ">!", trail = "·", nbsp = "␣" }
+opt.mouse = ""
 
 -- LazyVim's `fillchars.diff = "╱"` is drawn in the normal foreground over the
 -- DiffDelete background. Keep fillers blank; they carry no information.
