@@ -1,5 +1,4 @@
----Typst-native feature definitions.
----TODO: make latex/math/wrappers.lua shared, and make here rules-based.
+---Typst-native wrappers, paired delimiters and complete-operand postfixes.
 local M = {}
 
 local ls = require("luasnip")
@@ -18,8 +17,20 @@ local operand_engine = postfix.engine
 local capture = nodes.capture
 local text_choices = nodes.text_choices
 local visual_insert = nodes.visual_insert
+local paired_delimiters = nodes.paired_delimiters
 local with_condition = conditions.with_condition
 local whole_operand_engine = postfix.whole(syntax)
+
+local DELIMITER_PAIRS = {
+  { "lr((", "))" },
+  { "lr([", "])" },
+  { "lr({", "})" },
+  { "lr(⟨", "⟩)" },
+  { "lr(|", "|)" },
+  { "lr(‖", "‖)" },
+  { "lr(⌊", "⌋)" },
+  { "lr(⌈", "⌉)" },
+}
 
 local function wrapper_pair(trigger, template, name)
   return {
@@ -50,7 +61,7 @@ function M.snippets()
     ),
     s(
       with_condition({ trig = "LR", name = "left right delimiters" }, condition),
-      fmta("lr(<><><>)", { i(1, "("), visual_insert(2), i(3, ")") })
+      paired_delimiters(1, DELIMITER_PAIRS)
     ),
     s(
       with_condition({ trig = "op", name = "operator" }, condition),

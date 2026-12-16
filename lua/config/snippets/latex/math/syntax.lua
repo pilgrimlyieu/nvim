@@ -99,10 +99,12 @@ end
 ---Recognize a compact suffix with token-sized TeX scripts and known adjacent
 ---command arguments. Balanced groups are opaque math, not macro expansion.
 ---Read at most 64 bytes plus a left-edge witness; ordinary failure returns nil.
----@param source string Cursor prefix without a trigger.
+---@param source string Source line containing the operand prefix.
+---@param stop? integer End of the operand prefix when source includes the trigger.
 ---@return SnipMathOperand?
-function M.read(source)
-  local text = source:sub(-M.window - 1)
+function M.read(source, stop)
+  stop = stop or #source
+  local text = source:sub(math.max(1, stop - M.window), stop)
   local first, pos, groups = #text + 1, #text, {}
   while pos > 0 do
     local start, value = previous(text, pos)
@@ -118,7 +120,7 @@ function M.read(source)
     end
     first, pos = start, start - 1
   end
-  if first > #text or #text - first + 1 > M.window or (#source > M.window and first == 1) then
+  if first > #text or #text - first + 1 > M.window or (stop > M.window and first == 1) then
     return nil
   end
   local before = first - 1
@@ -128,7 +130,6 @@ function M.read(source)
   if text:sub(before, before):match("[_^]") then
     return nil
   end
-
   local function atom(at, script)
     local char = text:sub(at, at)
     if groups[at] then

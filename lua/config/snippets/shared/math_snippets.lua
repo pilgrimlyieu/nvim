@@ -33,7 +33,7 @@ end
 ---Replace an existing superscript or append one, retaining all other source.
 ---The language renders each rule's value with its necessary grouping at load time.
 ---Fresh nodes follow rule order; each rule declares its own manual/automatic type.
----@param syntax {window: integer, read: fun(source: string): SnipMathOperand?}
+---@param syntax {read: fun(source: string, stop?: integer): SnipMathOperand?}
 ---@param render fun(rule: SnipFixedScriptRule): string Native value, without the ^ marker.
 ---@param priority? integer Omitted means LuaSnip's default priority.
 ---@return LuaSnip.Snippet[]
@@ -60,7 +60,7 @@ end
 ---The native template contains one editable field, without a script marker.
 ---Editing retains all surrounding source and seeds the field from capture 2.
 ---Each call creates fresh nodes; fixed rules route their manual/automatic type.
----@param syntax {window: integer, read: fun(source: string): SnipMathOperand?}
+---@param syntax {read: fun(source: string, stop?: integer): SnipMathOperand?}
 ---@param open string  Left delimiter for the script group.
 ---@param close string Right delimiter for the script group.
 ---@param render_fixed fun(rule: SnipFixedScriptRule): string Native value, without the ^ marker.
@@ -104,7 +104,7 @@ end
 ---Create the optional editable prefix and the postfix of one decoration.
 ---The renderer returns native output; matcher/capture construction stays here.
 ---No nodes are cached.
----@param syntax {window: integer, read: fun(source: string): SnipMathOperand?}
+---@param syntax {read: fun(source: string, stop?: integer): SnipMathOperand?}
 ---@param rule SnipDecorationRule
 ---@param opts SnipDecorationOptions
 ---@param template string Native fmta template with one editable placeholder.
@@ -137,7 +137,7 @@ end
 
 ---Fraction editing always offers a selected numerator and an editable denominator.
 ---A postfix captures the complete numerator and selects/edits the denominator.
----@param syntax {window: integer, read: fun(source: string): SnipMathOperand?}
+---@param syntax {read: fun(source: string, stop?: integer): SnipMathOperand?}
 ---@param prefix_trigger string
 ---@param template string Native fmta template with numerator/denominator placeholders.
 ---@param condition SnipCondition

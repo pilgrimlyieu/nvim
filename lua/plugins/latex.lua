@@ -2,16 +2,12 @@ return {
   {
     "lervag/vimtex",
     init = function()
-      vim.g.tex_conceal = "abgs"
-
-      vim.g.vimtex_view_method = "zathura"
-
       vim.g.maplocalleader = "\\"
-
+      vim.g.tex_conceal = "abgs"
       vim.g.tex_flavor = "latex"
 
+      vim.g.vimtex_view_method = "zathura"
       vim.g.vimtex_texcount_custom_arg = " -ch -total"
-
       vim.g.vimtex_compiler_latexmk_engines = {
         _ = "-xelatex",
         pdflatex = "-pdf",
@@ -22,7 +18,6 @@ return {
         ["context (luatex)"] = "-pdf -pdflatex=context",
         ["context (xetex)"] = "-pdf -pdflatex='texexec --xtx'",
       }
-
       vim.g.vimtex_compiler_latexmk = {
         out_dir = function()
           return "out"
@@ -39,20 +34,16 @@ return {
           "-interaction=nonstopmode",
         },
       }
-
       vim.g.vimtex_quickfix_mode = 0
       vim.g.vimtex_quickfix_open_on_warning = 0
-
       -- VimTeX's enhanced matchparen runs on CursorMovedI/TextChangedP and is
       -- noticeably expensive in TeX buffers.  Keep VimTeX syntax/scope support
       -- for snippets, but avoid this per-keystroke delimiter-highlighting path.
       vim.g.vimtex_matchparen_enabled = false
-
       vim.g.vimtex_toggle_fractions = {
         frac = "dfrac",
         dfrac = "frac",
       }
-
       vim.g.vimtex_delim_toggle_mod_list = {
         { "\\left", "\\right" },
         { "\\bigl", "\\bigr" },
@@ -60,7 +51,6 @@ return {
         { "\\biggl", "\\biggr" },
         { "\\Biggl", "\\Biggr" },
       }
-
       vim.g.vimtex_syntax_conceal = {
         accents = 1,
         ligatures = 1,

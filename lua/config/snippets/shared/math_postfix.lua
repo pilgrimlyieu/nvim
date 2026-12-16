@@ -7,9 +7,9 @@ local range_body = edits.range_body
 
 ---The language owns recognition; an operation only produces its node captures.
 ---Failed reads consume nothing. Successful edits consume exactly operand.source.
----The reader gets at most window+1 bytes; the extra byte witnesses truncation.
+---The reader owns source lookup; pass the line and operand end without copying it.
 ---@generic Operand: SnipMathOperand
----@param syntax {window: integer, read: fun(source: string): Operand?}
+---@param syntax {read: fun(source: string, stop?: integer): Operand?}
 ---@param captures fun(operand: Operand): string[]
 ---@return SnipTriggerEngine
 function M.engine(syntax, captures)
@@ -19,7 +19,7 @@ function M.engine(syntax, captures)
         return nil
       end
       local stop = #line - #trigger
-      local operand = syntax.read(line:sub(math.max(1, stop - syntax.window), stop))
+      local operand = syntax.read(line, stop)
       if operand then
         return operand.source .. trigger, captures(operand)
       end
@@ -28,7 +28,7 @@ function M.engine(syntax, captures)
 end
 
 ---Capture the complete operand, consuming one enclosing range-parenthesis pair.
----@param syntax {window: integer, read: fun(source: string): SnipMathOperand?}
+---@param syntax {read: fun(source: string, stop?: integer): SnipMathOperand?}
 ---@return SnipTriggerEngine
 function M.whole(syntax)
   return M.engine(syntax, function(operand)

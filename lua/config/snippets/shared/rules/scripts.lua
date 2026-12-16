@@ -6,7 +6,6 @@
 ---@field latex? string Native LaTeX value before script grouping.
 ---@field typst? string Native Typst value before script grouping.
 ---@field auto? boolean Automatic entry; defaults to manual.
----TODO: add "marker" field if needed.
 
 return {
   manual = {

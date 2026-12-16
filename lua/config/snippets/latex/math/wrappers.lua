@@ -14,13 +14,13 @@ local utils = require("config.snippets.core.utils")
 
 local s = ls.snippet
 local i = ls.insert_node
-local f = ls.function_node
 
 local capture_nonempty = nodes.capture_nonempty
 local literal_snippet = constructors.literal_snippet
 local text_choices = nodes.text_choices
 local text_choices_insert = nodes.text_choices_insert
 local visual_insert = nodes.visual_insert
+local paired_delimiters = nodes.paired_delimiters
 local with_condition = conditions.with_condition
 local capture = nodes.capture
 local whole_operand_engine = postfix.whole(syntax)
@@ -41,15 +41,15 @@ local table_extend = utils.table_extend
 local ANNOTATION_POSTFIX_WINDOW = 80 -- label plus `%^` / `%_` annotation suffix.
 local ANNOTATION_LABEL_CHAR = "[%w^\\]"
 local ANGLE_CONTENT_WINDOW = 80 -- one-line `<content>` delimiter shorthand.
-local MATH_DELIMITER_PAIRS = {
-  ["("] = ")",
-  ["["] = "]",
-  ["\\{"] = "\\}",
-  ["\\lbrace"] = "\\rbrace",
-  ["\\langle"] = "\\rangle",
-  ["\\lvert"] = "\\rvert",
-  ["\\lVert"] = "\\rVert",
-  ["|"] = "|",
+local DELIMITER_PAIRS = {
+  { [[\left( ]], [[ \right)]] },
+  { [=[\left[ ]=], [=[ \right]]=] },
+  { [[\left\{ ]], [[ \right\}]] },
+  { [[\left\langle ]], [[ \right\rangle]] },
+  { [[\left\lvert ]], [[ \right\rvert]] },
+  { [[\left\lVert ]], [[ \right\rVert]] },
+  { [[\left\lfloor ]], [[ \right\rfloor]] },
+  { [[\left\lceil ]], [[ \right\rceil]] },
 }
 
 ---An automatic empty root must not preempt its manual postfix after a group.
@@ -61,14 +61,6 @@ local function root_prefix_engine(trigger)
       return word_match(line)
     end
   end
-end
-
----Return the right delimiter matching the first insert node.
----@param args SnipNodeArgs
----@return string
-local function matching_right_delimiter(args)
-  local left = args[1] and args[1][1] or ""
-  return MATH_DELIMITER_PAIRS[left] or left
 end
 
 ---Match `<content>` so it can be converted to angle delimiters.
@@ -175,12 +167,11 @@ local wrapper_rules = {
     end,
   },
   {
-    name = "left right delimiters", -- TODO: support auto pair correction
-    template = [[\left<> <> \right<>]],
+    name = "left right delimiters",
+    template = "<>",
     manual = { "LR" },
-    content_index = 2,
     nodes = function()
-      return { [1] = i(1, "("), [3] = f(matching_right_delimiter, { 1 }) }
+      return { paired_delimiters(1, DELIMITER_PAIRS) }
     end,
   },
   {

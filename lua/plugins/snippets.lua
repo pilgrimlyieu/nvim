@@ -283,8 +283,8 @@ local function compact_choice_label(value)
     label = "<empty>"
   end
 
-  if #label > 18 then
-    label = label:sub(1, 15) .. "..."
+  if vim.fn.strchars(label) > 18 then
+    label = vim.fn.strcharpart(label, 0, 15) .. "..."
   end
 
   return label

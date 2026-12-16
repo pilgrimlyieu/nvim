@@ -12,6 +12,7 @@ local i = ls.insert_node
 local f = ls.function_node
 local d = ls.dynamic_node
 local c = ls.choice_node
+local r = ls.restore_node
 
 local selected_lines = selection.lines
 
@@ -61,6 +62,21 @@ function M.text_choices_insert(index, values)
   end
 
   return c(index, choices)
+end
+
+---Choose a complete pair while retaining the editable selection/content across choices.
+---@param index integer Jump index of the choice node.
+---@param pairs string[][] Native prefix/suffix pairs, in display order.
+---@return LuaSnip.ChoiceNode
+function M.paired_delimiters(index, pairs)
+  local choices = {}
+  local key = "paired_delimiters_" .. index
+  for _, pair in ipairs(pairs) do
+    local choice = sn(nil, { t(pair[1]), r(1, key, M.visual_insert(1)), t(pair[2]) })
+    choice.docstring = { pair[1] .. "…" .. pair[2] }
+    choices[#choices + 1] = choice
+  end
+  return c(index, choices, { restore_cursor = true })
 end
 
 ---Create an editable node seeded from the last captured visual selection.

@@ -104,8 +104,9 @@ return {
       render = {
         sync_scroll_type = "relative",
         katex = {
-          trust = false,
-          macros = {
+          trust = true,
+          strict = false,
+          macros = vim.tbl_extend("force", {
             ["\\e"] = "\\mathrm{e}",
             ["\\d"] = "\\mathop{}\\!\\mathrm{d}",
             ["\\as"] = "\\bigg\\vert",
@@ -137,14 +138,7 @@ return {
             ["\\arcoth"] = "\\operatorname{arcoth}",
             ["\\ssd"] = "{\\mathrm{\\degree\\kern-0.2em C}}",
             ["\\hsd"] = "{\\mathrm{\\degree\\kern-0.2em F}}",
-            ["\\eqref"] = "\\href{##label-#1}{(\\text{#1})}",
-            ["\\ref"] = "\\href{##label-#1}{\\text{#1}}",
-            ["\\label"] = "\\htmlId{label-#1}{}",
-            ["\\@eqref"] = "\\href{##label-#1}{(\\text{#2})}",
-            ["\\@ref"] = "\\href{##label-#1}{\\text{#2}}",
-            ["\\@label"] = "\\htmlId{label-#1}{\\tag{#2}}",
-            ["\\@@label"] = "\\htmlId{label-#1}{\\tag*{#2}}",
-          },
+          }, require("config.snippets.markdown.math_references").macros),
         },
       },
     },

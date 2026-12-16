@@ -13,20 +13,42 @@ local LATEX_TEXT_COMMANDS = {
   ["\\textcolor"] = true,
   ["\\operatorname"] = true,
 }
-
 local MATH_NODES = { inline_formula = true, displayed_equation = true, math_environment = true }
 local CODE_NODES = { fenced_code_block = true, indented_code_block = true, code_span = true }
 local TEXT = { kind = "text" }
 
----@type table<integer, { tick: integer, row: integer, col: integer, value: SnipScope }>
+---@class SnipScopeCache
+---@field tick integer
+---@field row integer
+---@field col integer
+---@field insert_mode boolean VimTeX adjusts syntax lookup positions in Insert mode.
+---@field scope? SnipScope
+---@field in_list? boolean
+
+---@type table<integer, SnipScopeCache>
 local cache = {}
 
-vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout", "FileType" }, {
+vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout", "FileType", "Syntax" }, {
   group = vim.api.nvim_create_augroup("SnippetScopeCache", { clear = true }),
   callback = function(event)
     cache[event.buf] = nil
   end,
 })
+
+---@param buf integer
+---@return SnipScopeCache
+local function current_cache(buf)
+  local cursor = vim.api.nvim_win_get_cursor(0)
+  local row, col = cursor[1] - 1, cursor[2]
+  local tick = vim.api.nvim_buf_get_changedtick(buf)
+  local insert_mode = vim.fn.mode() == "i"
+  local entry = cache[buf]
+  if not entry or entry.tick ~= tick or entry.row ~= row or entry.col ~= col or entry.insert_mode ~= insert_mode then
+    entry = { tick = tick, row = row, col = col, insert_mode = insert_mode }
+    cache[buf] = entry
+  end
+  return entry
+end
 
 ---@param node TSNode?
 ---@param types table<string, boolean>
@@ -133,6 +155,12 @@ local function markdown_scope(row, col)
   if not block then
     return { kind = "code" }
   end
+  local delimiter = block:named_child(0)
+  local start_row, start_col = delimiter:end_()
+  -- The opening delimiter is math syntax; insertion before it is prose.
+  if row < start_row or row == start_row and col < start_col then
+    return TEXT
+  end
   if ancestor(node, { line_comment = true }) then
     return { kind = "comment" }
   end
@@ -140,82 +168,71 @@ local function markdown_scope(row, col)
   if not math then
     return TEXT
   end
-  local delimiter = block:named_child(0)
   local text = delimiter and vim.treesitter.get_node_text(delimiter, 0) or "$"
   return { kind = "math", layout = #text >= 2 and "display" or "inline", command = command }
 end
 
--- TODO: call VimTeX functions with cache
----@param name string
----@return any
-local function vimtex(name, ...)
-  -- VimTeX helpers may move the cursor; snippet expansion reads it afterwards.
-  local cursor = vim.api.nvim_win_get_cursor(0)
-  local ok, value = pcall(vim.fn["vimtex#" .. name], ...)
-  pcall(vim.api.nvim_win_set_cursor, 0, cursor)
-  if ok then
-    return value
-  end
-end
-
 ---@return SnipScope
 local function tex_scope()
-  if vimtex("syntax#in_comment") == 1 then
+  if vim.fn["vimtex#syntax#in_comment"]() == 1 then
     return { kind = "comment" }
   end
-  if vimtex("syntax#in", [[tex\%(Verb\|Lst\|Minted\)Zone]]) == 1 then
+  if vim.fn["vimtex#syntax#in"]([[tex\%(Verb\|Lst\|Minted\)Zone]]) == 1 then
     return { kind = "code" }
   end
-  if vimtex("syntax#in_mathzone") ~= 1 then
+  if vim.fn["vimtex#syntax#in_mathzone"]() ~= 1 then
     return TEXT
   end
-  local current = vimtex("cmd#get_current")
-  local command = type(current) == "table" and current.name or nil
+  local command = vim.fn["vimtex#cmd#get_current"]().name
   if command and LATEX_TEXT_COMMANDS[command] then
     return TEXT
   end
-  local inline = vimtex("syntax#in", "texMathZone[LT]I") == 1
+  local inline = vim.fn["vimtex#syntax#in"]("texMathZone[LT]I") == 1
   return { kind = "math", layout = inline and "inline" or "display", command = command }
 end
 
----Compute once per buffer edit/cursor position; all snippet predicates reuse it.
+---Compute scope once per edit, position and input mode; list queries share invalidation.
 ---@return SnipScope
 function M.get()
   local buf = vim.api.nvim_get_current_buf()
   if vim.bo[buf].filetype == "typst" then
     return require("typst_editor.scope").get()
   end
-  local cursor = vim.api.nvim_win_get_cursor(0)
-  local row, col = cursor[1] - 1, cursor[2]
-  local tick = vim.api.nvim_buf_get_changedtick(buf)
-  local previous = cache[buf]
-  if previous and previous.tick == tick and previous.row == row and previous.col == col then
-    return previous.value
+  local entry = current_cache(buf)
+  if entry.scope then
+    return entry.scope
   end
-
   local ft = vim.bo[buf].filetype
   local value = TEXT
   if ft == "markdown" then
-    value = markdown_scope(row, col)
+    value = markdown_scope(entry.row, entry.col)
   elseif ft == "tex" then
     value = tex_scope()
   end
-  cache[buf] = { tick = tick, row = row, col = col, value = value }
+  entry.scope = value
   return value
 end
 
 ---List membership is only queried by the TeX list-item condition.
 ---@return boolean
 function M.in_tex_list()
-  if vim.bo.filetype == "tex" then
-    for _, name in ipairs({ "enumerate", "itemize" }) do
-      local range = vimtex("env#is_inside", name) -- TODO: get all surrounding environments instead?
-      if type(range) == "table" and range[1] > 0 and range[2] > 0 then
-        return true
-      end
+  if vim.bo.filetype ~= "tex" then
+    return false
+  end
+  local entry = current_cache(vim.api.nvim_get_current_buf())
+  if entry.in_list ~= nil then
+    return entry.in_list
+  end
+  local in_list = false
+  for _, name in ipairs({ "enumerate", "itemize" }) do
+    local range = vim.fn["vimtex#env#is_inside"](name)
+    if range[1] > 0 and range[2] > 0 then
+      in_list = true
+      break
     end
   end
-  return false
+  entry.in_list = in_list
+  return in_list
 end
 
 return M

@@ -6,6 +6,7 @@ local ls = require("luasnip")
 local fmta = require("luasnip.extras.fmt").fmta
 
 local conditions = require("config.snippets.core.conditions")
+local references = require("config.snippets.markdown.math_references")
 
 local s = ls.snippet
 local i = ls.insert_node
@@ -13,29 +14,23 @@ local i = ls.insert_node
 local with_condition = conditions.with_condition
 
 function M.snippets()
-  local condition = conditions.text
-  local math = conditions.math
-  return {
-    s(with_condition({ trig = "ref", name = "reference" }, condition), fmta([[$\ref{<>}$]], { i(1) })),
-    s(
-      with_condition({ trig = "reff", name = "named reference" }, condition),
-      fmta([[$\@ref{<>}{<>}$]], { i(1, "id"), i(2, "label") })
-    ),
-    s(with_condition({ trig = "eqr", name = "equation reference" }, condition), fmta([[$\eqref{<>}$]], { i(1) })),
-    s(
-      with_condition({ trig = "eqrr", name = "named equation reference" }, condition),
-      fmta([[$\@eqref{<>}{<>}$]], { i(1, "id"), i(2, "label") })
-    ),
-    s(with_condition({ trig = "lab", name = "label" }, math), fmta([[\label{<>}]], { i(1) })),
-    s(
-      with_condition({ trig = "labb", name = "named label" }, math),
-      fmta([[\@label{<>}{<>}]], { i(1, "id"), i(2, "label") })
-    ),
-    s(
-      with_condition({ trig = "labbb", name = "named label without number" }, math),
-      fmta([[\@@label{<>}{<>}]], { i(1, "id"), i(2, "label") })
-    ),
-  }
+  local snippets = {}
+  for _, rule in ipairs(references.rules) do
+    local nodes, template = {}, "\\" .. rule.command
+    for index, field in ipairs(rule.fields) do
+      nodes[index] = i(index, #rule.fields == 1 and "" or field)
+      template = template .. "{<>}"
+    end
+    local math = rule.math
+    snippets[#snippets + 1] = s(
+      with_condition(
+        { trig = rule.trigger, name = rule.name, priority = 1200 },
+        rule.display and conditions.display_math or math and conditions.math or conditions.text
+      ),
+      fmta(math and template or "$" .. template .. "$", nodes)
+    )
+  end
+  return snippets
 end
 
 return M
