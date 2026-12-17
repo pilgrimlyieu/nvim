@@ -6,7 +6,7 @@ return {
     ft = function()
       return {}
     end,
-    cmd = { "RenderMarkdown" },
+    config = true,
     init = function()
       local groups = {
         RenderMarkdownUnchecked = { fg = "#f78c6c", bold = true },
@@ -33,7 +33,7 @@ return {
       {
         "<leader>um",
         function()
-          require("render-markdown").toggle()
+          require("render-markdown").buf_toggle()
         end,
         desc = "Toggle Render Markdown",
         ft = "markdown",
@@ -57,12 +57,6 @@ return {
           forward = { raw = "[>]", rendered = "󰁔 ", highlight = "RenderMarkdownForwarded" },
           question = { raw = "[?]", rendered = "󰘥 ", highlight = "RenderMarkdownQuestion" },
           star = { raw = "[*]", rendered = "󱞈 ", highlight = "RenderMarkdownStar" },
-        },
-      },
-      win_options = {
-        conceallevel = {
-          default = 0,
-          rendered = 3,
         },
       },
     },

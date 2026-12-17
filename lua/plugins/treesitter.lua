@@ -17,11 +17,19 @@ return {
   {
     "nvim-treesitter/nvim-treesitter",
     opts = function(_, opts)
+      local ts_util = require("lazyvim.util.treesitter")
+      -- The maintained Typst parser is loaded outside the stock install directory.
+      local get_installed = ts_util.get_installed
+      function ts_util.get_installed(update)
+        local installed = get_installed(update)
+        installed.typst = true
+        return installed
+      end
+
       -- LazyVim's have_query() compiles the full query at FileType time,
       -- before the first frame (~150ms for cpp highlights). An existence
       -- check is enough here; the query is compiled when highlighting
       -- actually starts (deferred to after UIEnter, see config.options).
-      local ts_util = require("lazyvim.util.treesitter")
       function ts_util.have_query(lang, query)
         local key = lang .. ":" .. query
         if ts_util._queries[key] == nil then
