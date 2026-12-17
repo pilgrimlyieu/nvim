@@ -1,155 +1,63 @@
 ---Project-local jj.nvim integration.
----
----This module keeps the Lazy plugin spec small and documents the local behavior
----that differs from jj.nvim defaults:
----  - `jj log` should not be limited to 20 entries unless a limit is explicit.
----  - `JJ Log All` must quote `all()` because jj.nvim runs commands via `sh -c`.
----  - Floating `q` / `<Esc>` should close the floating window, not only hide it.
-
 local M = {}
 
 ---@alias ConfigJjOptsProvider jj.cmd.opts|nil
 ---@alias ConfigJjDiffOpts jj.diff.current_opts|jj.diff.revision_opts|jj.diff.revisions_opts|jj.diff.diff_opts|nil
 
-local floating_close_patched = false
+local floating_lifecycle_patched = false
 local augroup = vim.api.nvim_create_augroup("config_jj", { clear = true })
 
-local lazyvim_git_keys = {
-  "<leader>gg",
-  "<leader>gG",
-  "<leader>gL",
-  "<leader>gb",
-  "<leader>gf",
-  "<leader>gl",
-  "<leader>gB",
-  "<leader>gY",
-}
+-- jj.nvim executes in the window's cwd; enter the current file's repository
+-- through Neovim's public window-local directory command before each action.
+local function in_repository(action)
+  return function()
+    local root = require("config.vcs").jj_root({ buf = 0 })
+    if not root then
+      vim.notify("Current file is not in a JJ repository", vim.log.levels.WARN)
+      return
+    end
+    vim.cmd.lcd(vim.fn.fnameescape(root))
+    return action()
+  end
+end
 
 ---@param method string
 ---@param opts? ConfigJjOptsProvider
 ---@return fun()
 function M.cmd(method, opts)
-  return function()
+  return in_repository(function()
     require("jj.cmd")[method](opts)
-  end
+  end)
 end
 
 ---@param method string
 ---@param opts? ConfigJjDiffOpts
 ---@return fun()
 function M.diff(method, opts)
-  return function()
+  return in_repository(function()
     require("jj.diff")[method](opts)
-  end
+  end)
 end
 
 ---@param method string
 ---@return fun()
 function M.picker(method)
-  return function()
+  return in_repository(function()
     require("jj.picker")[method]()
-  end
+  end)
 end
 
 ---@param method string
 ---@return fun()
 function M.annotate(method)
-  return function()
+  return in_repository(function()
     require("jj.annotate")[method]()
-  end
-end
-
-function M.browse()
-  return require("jj.browse").browse()
-end
-
-function M.which_key_help()
-  require("which-key").show({ keys = "<leader>j", mode = "n" })
-end
-
-function M.buffer_key_help()
-  local keys = vim.api.nvim_buf_get_keymap(0, "n")
-  table.sort(keys, function(a, b)
-    return (a.desc or "") < (b.desc or "")
   end)
-
-  local max_key_width = 0
-  local entries = {}
-  for _, mapping in ipairs(keys) do
-    if mapping.desc then
-      max_key_width = math.max(max_key_width, vim.api.nvim_strwidth(mapping.lhs))
-      entries[#entries + 1] = { key = mapping.lhs, desc = mapping.desc }
-    end
-  end
-
-  local lines = {}
-  local width = 0
-  for _, entry in ipairs(entries) do
-    local line = ("  %-" .. max_key_width .. "s   %s"):format(entry.key, entry.desc)
-    width = math.max(width, vim.api.nvim_strwidth(line))
-    lines[#lines + 1] = line
-  end
-  lines[#lines + 1] = ""
-  lines[#lines + 1] = "  q / Esc   Close"
-  width = math.max(width, vim.api.nvim_strwidth(lines[#lines]))
-
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  vim.bo[buf].bufhidden = "wipe"
-  vim.bo[buf].modifiable = false
-  vim.bo[buf].swapfile = false
-
-  local key_hl = vim.api.nvim_create_namespace("jj_key_help")
-  for index, entry in ipairs(entries) do
-    local key_start = 2
-    local key_end = key_start + #entry.key
-    local desc_start = 2 + max_key_width + 3
-    vim.api.nvim_buf_set_extmark(buf, key_hl, index - 1, key_start, {
-      end_col = key_end,
-      hl_group = "WhichKey",
-    })
-    vim.api.nvim_buf_set_extmark(buf, key_hl, index - 1, desc_start, {
-      end_col = #lines[index],
-      hl_group = "WhichKeyDesc",
-    })
-  end
-  vim.api.nvim_buf_set_extmark(buf, key_hl, #lines - 1, 2, {
-    end_col = 9,
-    hl_group = "WhichKey",
-  })
-  vim.api.nvim_buf_set_extmark(buf, key_hl, #lines - 1, 11, {
-    end_col = #lines[#lines],
-    hl_group = "WhichKeyDesc",
-  })
-
-  local win_width = math.min(math.max(width + 4, 36), math.floor(vim.o.columns * 0.8))
-  local win_height = math.min(#lines, math.floor(vim.o.lines * 0.8))
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    width = win_width,
-    height = win_height,
-    row = math.floor((vim.o.lines - win_height) / 2),
-    col = math.floor((vim.o.columns - win_width) / 2),
-    border = "rounded",
-    style = "minimal",
-    title = " JJ keymaps ",
-    title_pos = "left",
-  })
-
-  vim.wo[win].wrap = false
-  vim.wo[win].number = false
-  vim.wo[win].relativenumber = false
-  vim.wo[win].signcolumn = "no"
-  vim.keymap.set("n", "q", "<cmd>close<CR>", { buffer = buf, silent = true })
-  vim.keymap.set("n", "<Esc>", "<cmd>close<CR>", { buffer = buf, silent = true })
 end
 
-local function delete_lazyvim_git_keymaps()
-  for _, key in ipairs(lazyvim_git_keys) do
-    pcall(vim.keymap.del, "n", key)
-    pcall(vim.keymap.del, "x", key)
-  end
-end
+M.browse = in_repository(function()
+  return require("jj.browse").browse()
+end)
 
 ---@param mode string|string[]
 ---@param lhs string
@@ -160,15 +68,8 @@ local function map(mode, lhs, rhs, desc)
 end
 
 function M.install_keymaps()
-  if not require("config.vcs").is_jj({ buf = 0 }) then
-    return
-  end
+  require("config.vcs").setup_keymaps()
 
-  delete_lazyvim_git_keymaps()
-
-  map("n", "<leader>gG", M.cmd("log"), "JJ Log")
-  map("n", "<leader>gl", M.cmd("log"), "JJ Log")
-  map("n", "<leader>gL", M.cmd("log", { revisions = "all()" }), "JJ Log All")
   map("n", "<leader>jd", M.cmd("describe"), "JJ Describe")
   map("n", "<leader>jl", M.cmd("log"), "JJ Log")
   map("n", "<leader>jL", M.cmd("log", { revisions = "all()" }), "JJ Log All")
@@ -191,16 +92,11 @@ function M.install_keymaps()
   map("n", "<leader>jhd", M.diff("open_vdiff"), "JJ Diff This")
   map("n", "<leader>jhD", M.diff("open_hdiff"), "JJ Diff This Horizontal")
 
-  map("n", "<leader>gg", M.picker("status"), "JJ Status")
-  map("n", "<leader>gf", M.picker("file_history"), "JJ Current File History")
   map("n", "<leader>js", M.picker("status"), "JJ Status")
   map("n", "<leader>jc", M.picker("conflict"), "JJ conflicts")
   map("n", "<leader>jC", M.picker("conflict_sections"), "JJ conflict sections")
 
-  map("n", "<leader>gb", M.annotate("line"), "JJ Annotate Line")
   map("n", "<leader>ja", M.annotate("file"), "JJ Annotate File")
-
-  map({ "n", "x" }, "<leader>gB", M.browse, "JJ Browse")
 end
 
 function M.init()
@@ -211,331 +107,53 @@ function M.init()
       vim.schedule(M.install_keymaps)
     end,
   })
-
-  vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter" }, {
-    group = augroup,
-    callback = function(event)
-      local bufnr = event.buf
-      vim.schedule(function()
-        if not vim.api.nvim_buf_is_valid(bufnr) or not vim.b[bufnr].jj_keymaps_set then
-          return
-        end
-
-        vim.keymap.set("n", "g?", M.buffer_key_help, {
-          buffer = bufnr,
-          desc = "JJ Buffer Key Help",
-          nowait = true,
-          silent = true,
-        })
-      end)
-    end,
-  })
 end
 
-local function disable_floating_hide_keymap()
-  -- `hide = nil` inside M.opts() cannot disable jj.nvim's default because Lua
-  -- omits nil table fields before jj.nvim deep-merges defaults. Clear the
-  -- merged config after setup instead, while keeping M.opts() typed as jj.Config.
-  local floating_keymaps = require("jj.cmd").config.keymaps.floating
-  if floating_keymaps then
-    floating_keymaps.hide = nil
-  end
-end
-
----@param buf integer?
-local function close_windows_for_buf(buf)
+local function close_windows_for_buf(buf, force)
   if not buf or not vim.api.nvim_buf_is_valid(buf) then
     return
   end
-
   for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-    if vim.api.nvim_win_is_valid(win) then
-      pcall(vim.api.nvim_win_close, win, true)
-    end
+    pcall(vim.api.nvim_win_close, win, force ~= false)
   end
 end
 
----@param buf integer?
-local function delete_buf_closing_windows(buf)
-  if not buf or not vim.api.nvim_buf_is_valid(buf) then
+local function patch_floating_lifecycle()
+  if floating_lifecycle_patched then
     return
   end
-
-  close_windows_for_buf(buf)
-  if vim.api.nvim_buf_is_valid(buf) then
-    pcall(vim.api.nvim_buf_delete, buf, { force = true })
-  end
-end
-
----@param chan integer?
-local function close_chan(chan)
-  if chan then
-    pcall(vim.fn.chanclose, chan)
-  end
-end
-
----@param job_id integer?
-local function stop_job(job_id)
-  if job_id then
-    pcall(vim.fn.jobstop, job_id)
-  end
-end
-
----@type table[]
-local suspended_floating_buffers = {}
-
----@param cmd string|string[]
----@return string?
-local function floating_subcmd(cmd)
-  if type(cmd) == "table" then
-    return cmd[2]
-  end
-
-  return vim.split(cmd, "%s+", { trimempty = true })[2]
-end
-
----@param win integer?
----@return table?
-local function floating_win_config(win)
-  if not win or not vim.api.nvim_win_is_valid(win) then
-    return nil
-  end
-
-  return vim.api.nvim_win_get_config(win)
-end
-
----@param config table?
----@return table
-local function normalized_floating_config(config)
-  local max_width = math.max(vim.o.columns - 2, 1)
-  local max_height = math.max(vim.o.lines - 4, 1)
-  local width = math.min((config and config.width) or math.floor(vim.o.columns * 0.95), max_width)
-  local height = math.min((config and config.height) or math.floor(vim.o.lines * 0.9), max_height)
-
-  config = vim.tbl_extend("force", {
-    relative = "editor",
-    width = width,
-    height = height,
-    row = math.floor((vim.o.lines - height) / 2),
-    col = math.floor((vim.o.columns - width) / 2),
-    border = "rounded",
-    style = "minimal",
-    title = " JJ ",
-    title_pos = "center",
-  }, config or {})
-
-  config.width = math.min(config.width, max_width)
-  config.height = math.min(config.height, max_height)
-  config.row = math.max(math.min(config.row or 0, math.max(vim.o.lines - config.height - 1, 0)), 0)
-  config.col = math.max(math.min(config.col or 0, math.max(vim.o.columns - config.width, 0)), 0)
-  return config
-end
-
----@param terminal jj.ui.terminal
----@return boolean
-local function suspend_floating_buffer(terminal)
-  local state = terminal.state
-  local buf = state.floating_buf
-  if not buf or not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].modifiable then
-    return false
-  end
-
-  local win = vim.fn.bufwinid(buf)
-  local entry = {
-    buf = buf,
-    cursor = win ~= -1 and vim.api.nvim_win_get_cursor(win) or nil,
-    floating_buf_cmd = state.floating_buf_cmd,
-    state_buf = state.buf == buf,
-    buf_cmd = state.buf_cmd,
-    win_config = floating_win_config(win),
-  }
-
-  close_windows_for_buf(buf)
-  if not vim.api.nvim_buf_is_valid(buf) then
-    return false
-  end
-
-  suspended_floating_buffers[#suspended_floating_buffers + 1] = entry
-  if state.buf == buf then
-    state.buf = nil
-    state.buf_cmd = nil
-  end
-  state.floating_buf = nil
-  state.floating_buf_cmd = nil
-  state.floating_chan = nil
-  state.floating_job_id = nil
-  return true
-end
-
----@param terminal jj.ui.terminal
----@return boolean
-local function restore_suspended_floating_buffer(terminal)
-  while #suspended_floating_buffers > 0 do
-    local entry = table.remove(suspended_floating_buffers)
-    if entry.buf and vim.api.nvim_buf_is_valid(entry.buf) then
-      local ok, win = pcall(vim.api.nvim_open_win, entry.buf, true, normalized_floating_config(entry.win_config))
-      if not ok then
-        ok, win = pcall(vim.api.nvim_open_win, entry.buf, true, normalized_floating_config())
-      end
-      if ok then
-        terminal.state.floating_buf = entry.buf
-        terminal.state.floating_buf_cmd = entry.floating_buf_cmd
-        terminal.state.floating_chan = nil
-        terminal.state.floating_job_id = nil
-        if entry.state_buf then
-          terminal.state.buf = entry.buf
-          terminal.state.buf_cmd = entry.buf_cmd
-        end
-        if entry.cursor and vim.api.nvim_win_is_valid(win) then
-          pcall(vim.api.nvim_win_set_cursor, win, entry.cursor)
-        end
-        return true
-      end
-    end
-  end
-
-  return false
-end
-
-local function clear_suspended_floating_buffers()
-  for _, entry in ipairs(suspended_floating_buffers) do
-    delete_buf_closing_windows(entry.buf)
-  end
-  suspended_floating_buffers = {}
-end
-
-local function patch_floating_close()
-  if floating_close_patched then
-    return
-  end
-
   local terminal = require("jj.ui.terminal")
-  local original_run = terminal.run
-  local original_run_floating = terminal.run_floating
-  local original_run_tooltip = terminal.run_tooltip
+  local buffer = require("jj.core.buffer")
+  local window = require("jj.core.window")
+  local close_buffer, run_floating = buffer.close, terminal.run_floating
 
-  -- In floating mode the displayed buffer and the logical command buffer are
-  -- easy to desync. Always close visible windows before wiping or replacing a
-  -- jj.nvim buffer so Neovim does not leave a nameless scratch window behind.
-  ---@param restore_previous? boolean
-  local function close_floating_buffer(restore_previous)
-    local state = terminal.state
-    local buf = state.floating_buf
-
-    close_chan(state.floating_chan)
-    stop_job(state.floating_job_id)
-    delete_buf_closing_windows(buf)
-
-    if state.buf == buf then
-      state.buf = nil
-      state.buf_cmd = nil
-    end
-    state.floating_chan = nil
-    state.floating_job_id = nil
-    state.floating_buf = nil
-    state.floating_buf_cmd = nil
-
-    if restore_previous ~= false then
-      restore_suspended_floating_buffer(terminal)
-    end
+  -- A wipe can leave an empty window with no listed buffers (neovim/neovim#12895).
+  -- So close windows first.
+  buffer.close = function(buf, force)
+    close_windows_for_buf(buf, force)
+    return close_buffer(buf, force)
   end
 
-  terminal.close_floating_buffer = function()
-    close_floating_buffer(true)
-  end
-
-  terminal.hide_floating_buffer = terminal.close_floating_buffer
-
-  terminal.close_tooltip = function()
-    local state = terminal.state
-    local buf = state.tooltip_buf
-
-    close_chan(state.tooltip_chan)
-    stop_job(state.tooltip_job_id)
-    if state.tooltip_close_autocmd then
-      pcall(vim.api.nvim_del_autocmd, state.tooltip_close_autocmd)
-    end
-    delete_buf_closing_windows(buf)
-
-    state.tooltip_chan = nil
-    state.tooltip_job_id = nil
-    state.tooltip_buf = nil
-    state.tooltip_win = nil
-    state.tooltip_close_autocmd = nil
-  end
-
-  terminal.close_terminal_buffer = function()
-    local state = terminal.state
-
-    if state.tooltip_buf then
-      terminal.close_tooltip()
-      return
-    end
-
-    if
-      state.floating_buf
-      and vim.api.nvim_buf_is_valid(state.floating_buf)
-      and (state.buf == state.floating_buf or vim.api.nvim_get_current_buf() == state.floating_buf)
-    then
+  -- Native summary diffs keep their tooltip open; replacing the log should
+  -- dismiss it so the new detail is the only remaining floating view.
+  terminal.run_floating = function(cmd, keymaps, opts)
+    local origin = window.get_origin()
+    terminal.close_tooltip()
+    if terminal.state.floating_buf then
       terminal.close_floating_buffer()
-      return
-    end
-
-    local buf = state.buf
-    close_chan(state.chan)
-    stop_job(state.job_id)
-    delete_buf_closing_windows(buf)
-
-    if state.buf == buf then
-      state.buf = nil
-    end
-    state.buf_cmd = nil
-    state.chan = nil
-    state.job_id = nil
-  end
-
-  terminal.run_floating = function(cmd, keymaps, float_opts)
-    local subcmd = floating_subcmd(cmd)
-    local opens_nested_detail = subcmd == "show" or subcmd == "diff"
-
-    if terminal.state.floating_buf and opens_nested_detail then
-      if terminal.state.tooltip_buf or terminal.state.tooltip_close_autocmd then
-        terminal.close_tooltip()
+      if origin then
+        window.enter(nil, origin)
       end
-      if not suspend_floating_buffer(terminal) then
-        close_floating_buffer(false)
-      end
-    elseif terminal.state.floating_buf then
-      close_floating_buffer(false)
-      clear_suspended_floating_buffers()
     end
-
-    return original_run_floating(cmd, keymaps, float_opts)
+    return run_floating(cmd, keymaps, opts)
   end
-
-  terminal.run_tooltip = function(cmd, tool_opts)
-    if terminal.state.tooltip_buf or terminal.state.tooltip_close_autocmd then
-      terminal.close_tooltip()
-    end
-    return original_run_tooltip(cmd, tool_opts)
-  end
-
-  terminal.run = function(cmd, keymaps)
-    local state = terminal.state
-    if state.buf ~= state.floating_buf then
-      delete_buf_closing_windows(state.buf)
-    end
-    return original_run(cmd, keymaps)
-  end
-
-  floating_close_patched = true
+  floating_lifecycle_patched = true
 end
 
 ---@param opts jj.Config
 function M.setup(opts)
   require("jj").setup(opts)
-  disable_floating_hide_keymap()
-  patch_floating_close()
+  patch_floating_lifecycle()
 end
 
 return M

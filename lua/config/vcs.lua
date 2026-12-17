@@ -25,7 +25,7 @@ local function start_path(opts)
 
   if vim.api.nvim_buf_is_valid(buf) then
     local name = vim.api.nvim_buf_get_name(buf)
-    if name ~= "" then
+    if vim.bo[buf].buftype == "" and name ~= "" then
       local stat = vim.uv.fs_stat(name)
       if stat and stat.type == "file" then
         return normalize(vim.fs.dirname(name))
@@ -34,41 +34,28 @@ local function start_path(opts)
     end
   end
 
-  local arg = vim.fn.argv(0)
-  if type(arg) == "string" and arg ~= "" then
-    local stat = vim.uv.fs_stat(arg)
-    if stat and stat.type == "file" then
-      return normalize(vim.fs.dirname(arg))
-    end
-    return normalize(arg)
-  end
-
-  return normalize(vim.uv.cwd())
+  return normalize(vim.fn.getcwd())
 end
 
----@param marker string
----@param opts table?
----@return string?
-function M.find_root(marker, opts)
+-- The nearest repository is the project boundary. A parent JJ worktree must
+-- not claim an independent Git repository nested inside it.
+local function repository(opts)
   local path = start_path(opts)
-  if not path then
-    return nil
-  end
-
-  local found = vim.fs.find(marker, { path = path, upward = true })[1]
-  return found and normalize(vim.fs.dirname(found)) or nil
+  return path and vim.fs.root(path, { { ".jj", ".git" } }) or nil
 end
 
 ---@param opts table?
 ---@return string?
 function M.jj_root(opts)
-  return M.find_root(".jj", opts)
+  local root = repository(opts)
+  return root and vim.uv.fs_stat(root .. "/.jj") and root or nil
 end
 
 ---@param opts table?
 ---@return string?
 function M.git_root(opts)
-  return M.find_root(".git", opts)
+  local root = repository(opts)
+  return root and vim.uv.fs_stat(root .. "/.git") and root or nil
 end
 
 ---@param opts table?
@@ -92,7 +79,46 @@ end
 ---@param opts table?
 ---@return string?
 function M.root(opts)
-  return M.jj_root(opts) or M.git_root(opts) or start_path(opts)
+  return repository(opts) or start_path(opts)
+end
+
+---Shared keys resolve the current project when invoked, never at startup.
+function M.setup_keymaps()
+  local jj = require("config.jj")
+  local function git(method)
+    return function()
+      return Snacks.picker[method]({ cwd = M.git_root({ buf = 0 }) or vim.fn.getcwd() })
+    end
+  end
+  local keys = {
+    {
+      "<leader>gg",
+      function()
+        Snacks.lazygit({ cwd = M.git_root({ buf = 0 }) or vim.fn.getcwd() })
+      end,
+      jj.picker("status"),
+      "VCS UI (root)",
+    },
+    { "<leader>gG", Snacks.lazygit, jj.cmd("log"), "VCS UI (cwd) / JJ Log" },
+    { "<leader>gl", git("git_log"), jj.cmd("log"), "VCS Log" },
+    { "<leader>gL", Snacks.picker.git_log, jj.cmd("log", { revisions = "all()" }), "Git Log (cwd) / JJ Log All" },
+    { "<leader>gb", git("git_log_line"), jj.annotate("line"), "VCS Line History" },
+    { "<leader>gf", git("git_log_file"), jj.picker("file_history"), "VCS File History" },
+    {
+      "<leader>gB",
+      function()
+        Snacks.gitbrowse()
+      end,
+      jj.browse,
+      "VCS Browse",
+      { "n", "x" },
+    },
+  }
+  for _, key in ipairs(keys) do
+    vim.keymap.set(key[5] or "n", key[1], function()
+      return (M.is_jj({ buf = 0 }) and key[3] or key[2])()
+    end, { desc = key[4], silent = true })
+  end
 end
 
 return M

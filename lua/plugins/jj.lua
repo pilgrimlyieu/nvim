@@ -2,9 +2,6 @@ return {
   {
     "nicolasgb/jj.nvim",
     version = "*", -- Use latest stable release.
-    cond = function()
-      return require("config.vcs").is_jj({ buf = 0 })
-    end,
     dependencies = {
       "folke/snacks.nvim",
     },
@@ -22,6 +19,7 @@ return {
         keymaps = {
           floating = {
             close = { "q", "<Esc>" },
+            hide = {}, -- Disable the native Esc hide mapping through config.
           },
           log = {
             edit = "<CR>",
