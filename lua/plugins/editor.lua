@@ -50,9 +50,10 @@ return {
       flash_hl()
     end,
     opts = function()
-      local default_char_config = require("flash.config").modes.char.config or function() end
+      local default_char_config = (require("flash.config") --[[@as Flash.Config]]).modes.char.config or function() end
       local user_char_config = require("config.punctuation").flash_char
       ---@type Flash.Config
+      ---@diagnostic disable-next-line: missing-fields
       return {
         label = {
           rainbow = {
@@ -61,7 +62,10 @@ return {
           },
         },
         modes = {
+          ---@type Flash.Config
+          ---@diagnostic disable-next-line: missing-fields
           char = {
+            ---@param o Flash.State.Config
             config = function(o)
               default_char_config(o)
               user_char_config(o)

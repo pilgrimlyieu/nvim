@@ -4,6 +4,9 @@
     "version": "LuaJIT",
     "requirePattern": ["?.lua", "?/init.lua", "lua/?.lua", "lua/?/init.lua"]
   },
+  "workspace": {
+    "ignoreDir": [".local"]
+  },
   "diagnostics": {
     "globals": ["vim", "LazyVim", "Snacks", "Flash"]
   },

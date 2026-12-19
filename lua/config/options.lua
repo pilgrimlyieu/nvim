@@ -18,31 +18,29 @@ vim.g.lazyvim_ts_lsp = "tsc"
 -- Uncomment to disable snippet usage statistics; restart Neovim to apply.
 -- vim.g.config_snippet_usage = false
 
-local opt = vim.opt
-
-opt.exrc = true
-opt.spelllang = "en_us,cjk"
-opt.wrap = true
-opt.shiftwidth = 4
-opt.scrolloff = 8
-opt.scrolloffpad = 1
-opt.tabstop = 4
-opt.list = true
-opt.listchars = { tab = ">!", trail = "·", nbsp = "␣" }
-opt.mouse = ""
+vim.o.exrc = true
+vim.o.spelllang = "en_us,cjk"
+vim.o.wrap = true
+vim.o.shiftwidth = 4
+vim.o.scrolloff = 8
+vim.o.scrolloffpad = 1
+vim.o.tabstop = 4
+vim.o.list = true
+vim.o.listchars = "tab:>!,trail:·,nbsp:␣"
+vim.o.mouse = ""
 
 -- LazyVim's `fillchars.diff = "╱"` is drawn in the normal foreground over the
 -- DiffDelete background. Keep fillers blank; they carry no information.
-opt.fillchars:append({ diff = " " })
+vim.opt.fillchars:append("diff: ")
 
 if vim.fn.has("win32") == 1 then
-  opt.shell = vim.fn.executable("pwsh") == 1 and "pwsh" or "powershell"
-  opt.shellcmdflag =
+  vim.o.shell = vim.fn.executable("pwsh") == 1 and "pwsh" or "powershell"
+  vim.o.shellcmdflag =
     "-NoLogo -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new();$PSDefaultParameterValues['Out-File:Encoding']='utf8';Remove-Alias -Force -ErrorAction SilentlyContinue tee;"
-  opt.shellredir = '2>&1 | ForEach-Object { "$_" } | Out-File %s; exit $LastExitCode'
-  opt.shellpipe = '2>&1 | ForEach-Object { "$_" } | tee %s; exit $LastExitCode'
-  opt.shellquote = ""
-  opt.shellxquote = ""
+  vim.o.shellredir = '2>&1 | ForEach-Object { "$_" } | Out-File %s; exit $LastExitCode'
+  vim.o.shellpipe = '2>&1 | ForEach-Object { "$_" } | tee %s; exit $LastExitCode'
+  vim.o.shellquote = ""
+  vim.o.shellxquote = ""
 end
 
 -- mason.nvim only prepends its bin dir to PATH once it loads, which is now

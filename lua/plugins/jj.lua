@@ -1,13 +1,15 @@
 return {
   {
     "nicolasgb/jj.nvim",
-    version = "*", -- Use latest stable release.
     dependencies = {
       "folke/snacks.nvim",
     },
     cmd = { "J", "Jbrowse", "Jdiff", "Jvdiff", "Jhdiff", "Jread", "Jedit", "Jsplit", "Jvsplit", "Jtabedit" },
     ---@type jj.Config
     opts = {
+      diff = {
+        backend = "diffview",
+      },
       terminal = {
         window = {
           type = "floating",

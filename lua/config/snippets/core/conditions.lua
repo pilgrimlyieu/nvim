@@ -1,5 +1,15 @@
 ---LuaSnip condition pairs and their composition.
 ---Syntax and caching belong to scope.lua; this module loads with LuaSnip.
+---@class SnipConditions
+---@field math SnipCondition
+---@field text SnipCondition
+---@field frontmatter SnipCondition
+---@field display_math SnipCondition
+---@field chem SnipCondition
+---@field not_chem SnipCondition
+---@field not_unit SnipCondition
+---@field pure_math SnipCondition
+---@field tex_list SnipCondition
 local M = {}
 
 local expand = require("luasnip.extras.conditions.expand")
@@ -53,6 +63,7 @@ local predicates = {
 }
 
 for name, predicate in pairs(predicates) do
+  ---@cast name "math"|"text"|"frontmatter"|"display_math"|"chem"|"not_chem"|"not_unit"|"pure_math"|"tex_list"
   local condition = make(function()
     return predicate(get_scope())
   end)
@@ -69,14 +80,15 @@ function M.with_condition(context, condition)
   return context
 end
 
+---@param first SnipCondition
 ---@param ... SnipCondition
 ---@return SnipCondition
-function M.or_conditions(...)
+function M.or_conditions(first, ...)
   local values = { ... }
-  local condition, show = values[1].condition, values[1].show_condition
-  for index = 2, #values do
-    condition = condition + values[index].condition
-    show = show + values[index].show_condition
+  local condition, show = first.condition, first.show_condition
+  for _, value in ipairs(values) do
+    condition = condition + value.condition
+    show = show + value.show_condition
   end
   return { condition = condition, show_condition = show }
 end

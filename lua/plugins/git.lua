@@ -19,6 +19,7 @@ return {
     cmd = {
       "DiffviewOpen",
       "DiffviewDiffFiles",
+      "DiffviewDiffDirs",
       "DiffviewMergeFiles",
       "DiffviewFileHistory",
       "DiffviewToggle",

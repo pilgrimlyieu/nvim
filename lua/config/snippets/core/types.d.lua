@@ -27,7 +27,7 @@
 ---@field show_condition SnipPredicate
 
 ---@alias SnipTriggerMatcher fun(line_to_cursor: string): string?, string[]?
----@alias SnipTriggerEngine fun(trigger?: string): SnipTriggerMatcher
+---@alias SnipTriggerEngine fun(trigger: string): SnipTriggerMatcher
 
 ---Fields forwarded to LuaSnip; project-only policies belong to their module.
 ---@class SnipOptions
