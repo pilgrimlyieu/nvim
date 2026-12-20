@@ -73,7 +73,10 @@ return {
     name = "markdown-preview",
     url = "git@github.com:pilgrimlyieu/markdown-preview.nvim.git",
     cmd = { "MarkdownPreview", "MarkdownPreviewStop", "MarkdownPreviewToggle" },
-    build = "bun install --frozen-lockfile && bun run build-local",
+    version = "*",
+    build = function()
+      require("markdown-preview.install").run()
+    end,
     keys = {
       {
         "<leader>cp",

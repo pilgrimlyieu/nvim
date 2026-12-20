@@ -81,9 +81,6 @@ return {
     init = function()
       require("config.jj").init()
     end,
-    config = function(_, opts)
-      require("config.jj").setup(opts)
-    end,
   },
   {
     "julienvincent/hunk.nvim",

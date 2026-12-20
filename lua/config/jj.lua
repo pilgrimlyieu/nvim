@@ -4,7 +4,6 @@ local M = {}
 ---@alias ConfigJjOptsProvider jj.cmd.opts|nil
 ---@alias ConfigJjDiffOpts jj.diff.current_opts|jj.diff.revision_opts|jj.diff.revisions_opts|jj.diff.diff_opts|nil
 
-local floating_lifecycle_patched = false
 local augroup = vim.api.nvim_create_augroup("config_jj", { clear = true })
 
 -- jj.nvim executes in the window's cwd; enter the current file's repository
@@ -107,53 +106,6 @@ function M.init()
       vim.schedule(M.install_keymaps)
     end,
   })
-end
-
-local function close_windows_for_buf(buf, force)
-  if not buf or not vim.api.nvim_buf_is_valid(buf) then
-    return
-  end
-  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-    pcall(vim.api.nvim_win_close, win, force ~= false)
-  end
-end
-
-local function patch_floating_lifecycle()
-  if floating_lifecycle_patched then
-    return
-  end
-  local terminal = require("jj.ui.terminal")
-  local buffer = require("jj.core.buffer")
-  local window = require("jj.core.window")
-  local close_buffer, run_floating = buffer.close, terminal.run_floating
-
-  -- A wipe can leave an empty window with no listed buffers (neovim/neovim#12895).
-  -- So close windows first.
-  buffer.close = function(buf, force)
-    close_windows_for_buf(buf, force)
-    return close_buffer(buf, force)
-  end
-
-  -- Native summary diffs keep their tooltip open; replacing the log should
-  -- dismiss it so the new detail is the only remaining floating view.
-  terminal.run_floating = function(cmd, keymaps, opts)
-    local origin = window.get_origin()
-    terminal.close_tooltip()
-    if terminal.state.floating_buf then
-      terminal.close_floating_buffer()
-      if origin then
-        window.enter(nil, origin)
-      end
-    end
-    return run_floating(cmd, keymaps, opts)
-  end
-  floating_lifecycle_patched = true
-end
-
----@param opts jj.Config
-function M.setup(opts)
-  require("jj").setup(opts)
-  patch_floating_lifecycle()
 end
 
 return M
