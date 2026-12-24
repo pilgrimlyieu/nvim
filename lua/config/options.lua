@@ -12,6 +12,7 @@ vim.o.showbreak = " ↪"
 vim.g.snacks_animate = false
 vim.g.trouble_lualine = false
 
+vim.g.lazyvim_lua_lsp = "emmylua_ls"
 vim.g.lazyvim_python_lsp = "ty"
 vim.g.lazyvim_ts_lsp = "tsc"
 
@@ -25,7 +26,6 @@ vim.o.shiftwidth = 4
 vim.o.scrolloff = 8
 vim.o.scrolloffpad = 1
 vim.o.tabstop = 4
-vim.o.list = true
 vim.o.listchars = "tab:>!,trail:·,nbsp:␣"
 vim.o.mouse = ""
 

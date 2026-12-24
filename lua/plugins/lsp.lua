@@ -19,10 +19,6 @@ return {
       return { "VeryLazy" }
     end,
     opts = function(_, opts)
-      opts.servers.lua_ls = { enabled = false }
-      -- Use lazydev's Lua section; project settings belong in .emmyrc.json.
-      opts.servers.emmylua_ls = { settings = { emmylua = vim.NIL } }
-
       -- The Markdown extra enables marksman; prose notes stay quiet.
       opts.servers.marksman = { enabled = false }
 
